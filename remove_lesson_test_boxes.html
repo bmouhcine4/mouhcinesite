@@ -1,0 +1,2834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Development D’informatique — v13</title>
+  <style>
+    /* Design tokens for dark mode (default pure/deep black) and light mode */
+    :root {
+      --bg: #050505;
+      --surface: #111111;
+      --surface-2: #1c1c1c;
+      --border: #27272a;
+      --text: #f8fafc;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --overlay-bg: radial-gradient(circle at top, #181818 0%, #000000 75%);
+    }
+
+    body.light-mode {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --overlay-bg: radial-gradient(circle at top, #dbeafe 0%, #f1f5f9 75%);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background-color 0.45s ease, color 0.45s ease;
+    }
+
+    /* Smooth centered welcome screen */
+    .welcome-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--overlay-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 1;
+      transform: scale(1);
+      transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.95s cubic-bezier(0.22, 1, 0.36, 1),
+                  visibility 0.95s ease;
+    }
+
+    .welcome-screen.smooth-open {
+      opacity: 0;
+      transform: scale(1.05);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .welcome-card {
+      text-align: center;
+      padding: 40px 24px;
+      max-width: 640px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      animation: introRise 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes introRise {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .welcome-label {
+      font-size: clamp(2.5rem, 6vw, 4.2rem);
+      font-weight: 800;
+      letter-spacing: 5px;
+      text-transform: lowercase;
+      margin-bottom: 28px;
+      color: var(--text);
+      text-align: center;
+    }
+
+    .welcome-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .btn-action {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 0.35s ease,
+                  border-color 0.35s ease,
+                  box-shadow 0.35s ease;
+    }
+
+    .btn-click-here {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.28);
+    }
+
+    .btn-click-here:hover {
+      background: var(--accent-hover);
+      transform: translateY(-2px);
+    }
+
+    .btn-click-enter:hover {
+      background: var(--surface-2);
+      transform: translateY(-2px);
+    }
+
+    .key-badge {
+      font-family: ui-monospace, monospace;
+      font-size: 0.78rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      margin-left: 6px;
+    }
+
+    /* Main v13 layout with left sidebar */
+    .main-site {
+      display: flex;
+      min-height: 100vh;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 1s cubic-bezier(0.22, 1, 0.36, 1) 0.18s,
+                  transform 1s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
+    }
+
+    .main-site.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .left-sidebar {
+      width: 245px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .sidebar-top-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sidebar-bottom-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .side-item,
+    .side-btn {
+      width: 100%;
+      text-align: center;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid transparent;
+      padding: 10px 13px;
+      border-radius: 9px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .side-item:hover,
+    .side-btn:hover {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+
+    .side-item.active {
+      background: var(--surface-2);
+      border-color: var(--accent);
+    }
+
+    .dropdown {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .left-sidebar .dropdown {
+      display: block;
+      width: 100%;
+    }
+
+    .dropdown-menu {
+      display: none;
+      margin-top: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px;
+    }
+
+    .dropdown.open .dropdown-menu {
+      display: block;
+    }
+
+    .dropdown-menu a {
+      display: block;
+      padding: 8px 12px;
+      border-radius: 7px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.88rem;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .dropdown-menu a:hover {
+      background: var(--surface-2);
+    }
+
+    /* Nested licence sub-dropdown & 4 lesson boxes */
+    .sub-dropdown {
+      width: 100%;
+    }
+
+    .sub-toggle-btn {
+      width: 100%;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid transparent;
+      padding: 8px 12px;
+      border-radius: 7px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .sub-toggle-btn:hover,
+    .sub-dropdown.open .sub-toggle-btn {
+      background: var(--surface-2);
+    }
+
+    .licence-boxes {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 6px;
+      padding: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .sub-dropdown.open .licence-boxes {
+      display: flex;
+      animation: introRise 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .licence-box-btn {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .licence-box-btn:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .licence-box-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    /* Nested sub-boxes inside Boucles for for, while, and do while */
+    .boucles-subboxes {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 2px;
+      padding: 6px;
+      background: var(--surface-2);
+      border: 1px dashed var(--border);
+      border-radius: 7px;
+    }
+
+    .boucles-subboxes.open {
+      display: flex;
+      animation: introRise 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .loop-type-btn {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      text-align: center;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .loop-type-btn:hover {
+      background: var(--surface);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .loop-type-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    /* Dedicated Licence topic view in main content area */
+    .lesson-page {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 26px;
+      width: 100%;
+      max-width: 780px;
+      margin: auto;
+      flex-direction: column;
+      gap: 18px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+    }
+
+    .lesson-page.open {
+      display: flex;
+      animation: introRise 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .lesson-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+
+    .lesson-badge {
+      background: var(--surface-2);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .lesson-title {
+      font-size: clamp(1.35rem, 2.8vw, 1.85rem);
+      font-weight: 800;
+    }
+
+    .lesson-desc {
+      color: var(--muted);
+      font-size: 0.96rem;
+      line-height: 1.65;
+    }
+
+    .lesson-code-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      color: #ffffff;
+      overflow-x: auto;
+      white-space: pre;
+      transition: color 0.35s ease, background-color 0.35s ease;
+    }
+
+    body.light-mode .lesson-code-box {
+      color: #000000;
+    }
+
+    /* Dedicated Big Project view displaying the C source code as-is */
+    .big-project-page {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 920px;
+      margin: auto;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+    }
+
+    .big-project-page.open {
+      display: flex;
+      animation: introRise 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .big-project-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+
+    .big-project-title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .copy-code-btn {
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .copy-code-btn:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .c-code-container {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85rem;
+      line-height: 1.55;
+      color: #ffffff;
+      overflow-x: auto;
+      max-height: 68vh;
+      overflow-y: auto;
+      white-space: pre;
+      tab-size: 4;
+      transition: color 0.35s ease, background-color 0.35s ease;
+    }
+
+    body.light-mode .c-code-container {
+      color: #000000;
+    }
+
+    .contact-side-btn {
+      background: transparent;
+      color: var(--text);
+      border-color: transparent;
+      justify-content: center;
+    }
+
+    .contact-side-btn:hover {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+
+    .contact-side-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .contact-side-btn.active:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .content-area {
+      flex: 1;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 24px 60px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Centered Home layout that smoothly splits/shifts when Show Picture is active */
+    .home-view {
+      flex: 1;
+      min-height: calc(100vh - 88px);
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      transition: gap 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .home-view.hidden {
+      display: none;
+    }
+
+    .home-view.picture-open {
+      gap: 28px;
+    }
+
+    .hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 40px 34px;
+      width: 100%;
+      max-width: 520px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 14px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  max-width 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  padding 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.35s ease;
+    }
+
+    .home-view.picture-open .hero-card {
+      max-width: 390px;
+      padding: 34px 26px;
+      transform: translateX(0);
+    }
+
+    .hero-card h1 {
+      font-size: clamp(1.5rem, 3.2vw, 2.2rem);
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .year-badge {
+      display: inline-block;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    /* Picture panel smoothly slides and expands beside the shifted hero card */
+    .pictures-panel {
+      background: var(--surface);
+      border: 1px solid transparent;
+      border-radius: 16px;
+      padding: 0;
+      max-width: 0;
+      width: 0;
+      opacity: 0;
+      overflow: hidden;
+      transform: translateX(28px) scale(0.96);
+      pointer-events: none;
+      transition: max-width 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  width 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  padding 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.45s ease,
+                  transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.35s ease;
+    }
+
+    .pictures-panel.open {
+      max-width: 470px;
+      width: 100%;
+      padding: 22px;
+      opacity: 1;
+      transform: translateX(0) scale(1);
+      border-color: var(--border);
+      pointer-events: auto;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+    }
+
+    .pictures-panel h3 {
+      text-align: center;
+      font-size: 1.05rem;
+      letter-spacing: 0.4px;
+    }
+
+    .pictures-grid {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 14px;
+    }
+
+    .emblem-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 24px rgba(2, 6, 23, 0.18);
+    }
+
+    .emblem-svg {
+      width: 100%;
+      max-width: 420px;
+      height: auto;
+      display: block;
+      border-radius: 10px;
+      background: #ffffff;
+    }
+
+    @media (max-width: 960px) {
+      .home-view {
+        flex-direction: column;
+      }
+
+      .home-view.picture-open .hero-card {
+        max-width: 520px;
+        transform: translateY(-4px);
+      }
+
+      .pictures-panel {
+        max-width: 520px;
+        width: 100%;
+        max-height: 0;
+        transform: translateY(20px) scale(0.97);
+      }
+
+      .pictures-panel.open {
+        max-width: 520px;
+        max-height: 760px;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* Standalone Contact Me view */
+    .contact-page {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px 24px;
+      text-align: center;
+      min-height: 60vh;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .contact-page.open {
+      display: flex;
+      animation: introRise 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .contact-center-title {
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin-bottom: 24px;
+    }
+
+    .contact-cards {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .social-card {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(145deg, var(--surface) 0%, var(--bg) 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px 28px;
+      min-width: 240px;
+      text-decoration: none;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.3s ease,
+                  box-shadow 0.3s ease,
+                  background 0.3s ease;
+    }
+
+    .social-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top, rgba(255, 255, 255, 0.09), transparent 65%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+
+    .social-card:hover {
+      transform: translateY(-5px) scale(1.015);
+      border-color: var(--accent);
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.34);
+    }
+
+    .social-card:hover::before {
+      opacity: 1;
+    }
+
+    .social-logo {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+    }
+
+    .social-card:hover .social-logo {
+      transform: translateY(-2px) scale(1.07);
+    }
+
+    .logo-fb {
+      background: linear-gradient(135deg, #3b82f6 0%, #1877f2 55%, #1d4ed8 100%);
+    }
+
+    .social-card:hover .logo-fb {
+      box-shadow: 0 12px 26px rgba(24, 119, 242, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+    }
+
+    .logo-email {
+      background: linear-gradient(135deg, #f97316 0%, #ea4335 55%, #be123c 100%);
+    }
+
+    .social-card:hover .logo-email {
+      box-shadow: 0 12px 26px rgba(234, 67, 53, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+    }
+
+    .logo-ig {
+      background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%);
+    }
+
+    .social-card:hover .logo-ig {
+      box-shadow: 0 12px 26px rgba(214, 36, 159, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+    }
+
+    .social-name {
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: 0.2px;
+    }
+
+    .social-handle {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 999px;
+      word-break: break-all;
+      transition: color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .social-card:hover .social-handle {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    @media (max-width: 780px) {
+      .main-site {
+        flex-direction: column;
+      }
+
+      .left-sidebar {
+        width: 100%;
+        height: auto;
+        position: static;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Smooth welcome overlay -->
+  <div class="welcome-screen" id="welcomeScreen">
+    <div class="welcome-card">
+      <div class="welcome-label">welcome</div>
+      <div class="welcome-actions">
+        <button class="btn-action btn-click-here" id="clickHereBtn" type="button">click here</button>
+        <button class="btn-action btn-click-enter" id="clickEnterBtn" type="button">
+          click enter <span class="key-badge">Enter</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main v13 website shell -->
+  <div class="main-site" id="mainSite">
+    <aside class="left-sidebar" aria-label="Sidebar navigation">
+      <div class="sidebar-top-group">
+        <a href="#home" class="side-item active" id="navHome">Home</a>
+
+        <div class="dropdown" id="menuDropdown">
+          <button class="side-btn" id="menuToggleBtn" type="button">
+            <span>📌 Menu</span>
+            <span>▾</span>
+          </button>
+          <div class="dropdown-menu">
+            <div class="sub-dropdown" id="licenceSubDropdown">
+              <button class="sub-toggle-btn" id="menuLicence" type="button" aria-expanded="false">
+                <span id="menuLicenceLabel">lessons</span>
+                <span id="menuLicenceArrow">▾</span>
+              </button>
+              <div class="licence-boxes" id="licenceBoxes" role="group" aria-label="Lessons topics">
+                <button class="licence-box-btn" type="button" data-topic="affectation" id="topicAffectationBtn">Affectation</button>
+                <button class="licence-box-btn" type="button" data-topic="calcul" id="topicCalculBtn">Calcul simple</button>
+                <button class="licence-box-btn" type="button" data-topic="condition" id="topicConditionBtn">Condition</button>
+                <button class="licence-box-btn" type="button" data-topic="boucles" id="topicBouclesBtn" aria-expanded="false">Boucles</button>
+                <div class="boucles-subboxes" id="bouclesSubboxes" role="group" aria-label="Boucles types">
+                  <button class="loop-type-btn" type="button" data-loop="for" id="loopForBtn">for</button>
+                  <button class="loop-type-btn" type="button" data-loop="while" id="loopWhileBtn">while</button>
+                  <button class="loop-type-btn" type="button" data-loop="dowhile" id="loopDoWhileBtn">do while</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <a href="#big-project" class="side-item" id="navBigProject">Big Project</a>
+      </div>
+
+      <div class="sidebar-bottom-group">
+        <button class="side-btn" id="translateBtn" type="button">Translate</button>
+        <button class="side-btn" id="themeToggleBtn" type="button">Change light</button>
+        <button class="side-btn contact-side-btn" id="navContactBtn" type="button">contact me</button>
+      </div>
+    </aside>
+
+    <main class="content-area">
+      <!-- Home view -->
+      <div class="home-view" id="homeView">
+        <section class="hero-card" id="heroCard">
+          <h1 id="mainTitle">Development D’informatique</h1>
+          <div class="year-badge">2026/2028</div>
+          <div class="dropdown" id="picturesDropdown">
+            <button
+              class="side-btn"
+              id="showPicturesBtn"
+              type="button"
+              aria-expanded="false"
+              aria-controls="picturesPanel"
+              style="width: auto; gap: 8px; border-color: var(--border);"
+            >
+              <span id="showPicturesLabel">Show Picture</span>
+              <span id="showPicturesArrow">▾</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Embedded ESPEGIC emblem displayed when Show Picture is clicked -->
+        <section class="pictures-panel" id="picturesPanel" aria-label="ESPEGIC Picture">
+          <h3 id="picturesHeading">Picture</h3>
+          <div class="pictures-grid">
+            <div class="emblem-card">
+              <svg
+                class="emblem-svg"
+                viewBox="0 0 600 620"
+                role="img"
+                aria-label="espegic — المدرسة الخاصة للتدبير و المعلوميات — ECOLE SPECIALE DE GESTION ET D'INFORMATIQUE — التكوين المهني الخاص — مؤسسة معتمدة — Etablissement ACCREDITE"
+              >
+                <defs>
+                  <!-- Subtle background binary & soft diagonal sweep -->
+                  <linearGradient id="bgSweep" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#f8fafc" />
+                    <stop offset="55%" stop-color="#eef2f6" />
+                    <stop offset="100%" stop-color="#e2e8f0" />
+                  </linearGradient>
+
+                  <!-- Glossy blue gradient for the 'e' sphere and 'spegic' lettering -->
+                  <linearGradient id="espegicBlue" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#38bdf8" />
+                    <stop offset="48%" stop-color="#0284c7" />
+                    <stop offset="100%" stop-color="#0f3d73" />
+                  </linearGradient>
+
+                  <!-- Golden yellow ribbon arc -->
+                  <linearGradient id="goldArc" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#eab308" />
+                    <stop offset="50%" stop-color="#facc15" />
+                    <stop offset="100%" stop-color="#ca8a04" />
+                  </linearGradient>
+
+                  <!-- Accreditation badge blue gradient -->
+                  <linearGradient id="accrediteBlue" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#2563eb" />
+                    <stop offset="100%" stop-color="#1e3a8a" />
+                  </linearGradient>
+
+                  <!-- Arc path for upper Arabic accreditation text -->
+                  <path id="topArcPath" d="M 105,530 A 195,195 0 0,1 495,530" fill="none" />
+                </defs>
+
+                <!-- Background -->
+                <rect width="600" height="620" fill="url(#bgSweep)" />
+
+                <!-- Decorative subtle binary numbers along left and right edges -->
+                <g fill="#94a3b8" fill-opacity="0.45" font-family="ui-monospace, monospace" font-size="14">
+                  <text x="12" y="95">010010 01</text>
+                  <text x="12" y="120">0010101</text>
+                  <text x="12" y="145">1 10010</text>
+                  <text x="12" y="170">00100101</text>
+                  <text x="12" y="235">00100100</text>
+                  <text x="12" y="260">1 1 1010</text>
+                  <text x="12" y="455">1 110101</text>
+                  <text x="12" y="480">001</text>
+                  <text x="12" y="535">100101011001</text>
+                  <text x="12" y="560">101010100101</text>
+                  <text x="12" y="585">100010001</text>
+
+                  <text x="515" y="235">010 1</text>
+                  <text x="515" y="260">1 01001</text>
+                  <text x="515" y="535">1001010</text>
+                  <text x="515" y="560">101010</text>
+                  <text x="515" y="585">100010</text>
+                </g>
+
+                <!-- Soft curved shape behind logo -->
+                <path d="M 120,210 C 140,80 340,20 510,70 L 580,240 L 140,240 Z" fill="#ffffff" fill-opacity="0.65" />
+
+                <!-- Stylized 'e' sphere -->
+                <g transform="translate(80, 22)">
+                  <circle cx="72" cy="82" r="64" fill="url(#espegicBlue)" />
+                  <!-- Inner white cutout to form 'e' -->
+                  <path
+                    d="M 30,82 C 30,52 52,35 76,35 C 102,35 118,52 118,78 L 118,86 L 54,86 C 56,102 67,111 82,111 C 94,111 103,106 108,98 L 122,107 C 114,119 100,126 81,126 C 50,126 30,108 30,82 Z M 55,72 L 96,72 C 95,58 86,50 75,50 C 64,50 56,58 55,72 Z"
+                    fill="#ffffff"
+                  />
+                  <!-- Golden swooshing ring around 'e' -->
+                  <path
+                    d="M 118,22 C 145,42 125,95 65,126 C 14,152 -6,132 10,96 C 18,78 34,64 52,55"
+                    fill="none"
+                    stroke="url(#goldArc)"
+                    stroke-width="8"
+                    stroke-linecap="round"
+                  />
+                </g>
+
+                <!-- 'spegic' wordmark -->
+                <text
+                  x="212"
+                  y="148"
+                  fill="url(#espegicBlue)"
+                  font-family="system-ui, -apple-system, sans-serif"
+                  font-size="94"
+                  font-weight="800"
+                  letter-spacing="-2"
+                >spegic</text>
+
+                <!-- Underline accent below 'spegic' -->
+                <path
+                  d="M 160,178 Q 345,196 528,175"
+                  fill="none"
+                  stroke="#64748b"
+                  stroke-width="3.5"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M 172,184 Q 350,202 522,180"
+                  fill="none"
+                  stroke="url(#goldArc)"
+                  stroke-width="4"
+                  stroke-linecap="round"
+                />
+
+                <!-- Arabic subtitle: المدرسة الخاصة للتدبير و المعلوميات -->
+                <text
+                  x="300"
+                  y="236"
+                  text-anchor="middle"
+                  fill="#1e293b"
+                  font-family="system-ui, 'Segoe UI', Tahoma, sans-serif"
+                  font-size="25"
+                  font-weight="800"
+                  direction="rtl"
+                >المدرسة الخاصة للتدبير و المعلوميات</text>
+
+                <!-- French full name: ECOLE SPECIALE DE GESTION ET D'INFORMATIQUE -->
+                <text
+                  x="300"
+                  y="282"
+                  text-anchor="middle"
+                  fill="#0f172a"
+                  font-family="system-ui, -apple-system, sans-serif"
+                  font-size="19.5"
+                  font-weight="900"
+                  letter-spacing="0.6"
+                >ECOLE SPECIALE DE GESTION ET D'INFORMATIQUE</text>
+
+                <!-- Accreditation semi-circular emblem at bottom -->
+                <g>
+                  <!-- Outer grey arch -->
+                  <path
+                    d="M 75,620 A 225,225 0 0,1 525,620 L 445,620 A 145,145 0 0,0 155,620 Z"
+                    fill="#64748b"
+                    stroke="#334155"
+                    stroke-width="3"
+                  />
+
+                  <!-- Inner blue arch -->
+                  <path
+                    d="M 155,620 A 145,145 0 0,1 445,620 Z"
+                    fill="url(#accrediteBlue)"
+                    stroke="#1e3a8a"
+                    stroke-width="3"
+                  />
+
+                  <!-- Upper curved Arabic text: التكوين المهني الخاص -->
+                  <text
+                    fill="#ffffff"
+                    font-family="system-ui, 'Segoe UI', Tahoma, sans-serif"
+                    font-size="25"
+                    font-weight="800"
+                    letter-spacing="1"
+                  >
+                    <textPath href="#topArcPath" startOffset="50%" text-anchor="middle">
+                      التكوين المهني الخاص
+                    </textPath>
+                  </text>
+
+                  <!-- Center Arabic accreditation text: مؤسسة معتمدة -->
+                  <text
+                    x="300"
+                    y="452"
+                    text-anchor="middle"
+                    fill="#ffffff"
+                    font-family="system-ui, 'Segoe UI', Tahoma, sans-serif"
+                    font-size="20"
+                    font-weight="700"
+                  >مؤسسة</text>
+                  <text
+                    x="300"
+                    y="500"
+                    text-anchor="middle"
+                    fill="#ffffff"
+                    font-family="system-ui, 'Segoe UI', Tahoma, sans-serif"
+                    font-size="42"
+                    font-weight="900"
+                  >معتمدة</text>
+
+                  <!-- French accreditation label: Etablissement ACCREDITE -->
+                  <rect x="65" y="520" width="470" height="30" fill="#1e3a8a" stroke="#ffffff" stroke-width="1.5" />
+                  <text
+                    x="300"
+                    y="541"
+                    text-anchor="middle"
+                    fill="#ffffff"
+                    font-family="system-ui, -apple-system, sans-serif"
+                    font-size="18"
+                    font-weight="700"
+                    letter-spacing="4"
+                  >Etablissement</text>
+
+                  <rect x="65" y="550" width="470" height="70" fill="url(#accrediteBlue)" />
+                  <text
+                    x="300"
+                    y="602"
+                    text-anchor="middle"
+                    fill="#ffffff"
+                    font-family="system-ui, -apple-system, sans-serif"
+                    font-size="52"
+                    font-weight="900"
+                    letter-spacing="3"
+                  >ACCREDITE</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Dedicated Licence Lesson View (Affectation, Calcul simple, Condition, Boucles) -->
+      <section class="lesson-page" id="lessonPage" aria-label="Lesson">
+        <div class="lesson-header">
+          <h2 class="lesson-title" id="lessonTitle">Affectation</h2>
+          <span class="lesson-badge" id="lessonBadge">Lessons • Algorithmique</span>
+        </div>
+        <p class="lesson-desc" id="lessonDesc"></p>
+        <div class="lesson-code-box" id="lessonCode"></div>
+      </section>
+
+      <!-- Big Project C Code View -->
+      <section class="big-project-page" id="bigProjectPage" aria-label="Big Project C Code">
+        <div class="big-project-header">
+          <div class="big-project-title-group">
+            <h2 class="lesson-title" id="bigProjectTitle">Big Project</h2>
+            <span class="lesson-badge">Dev-C++ • Language C</span>
+          </div>
+          <button type="button" class="copy-code-btn" id="copyCCodeBtn">Copy Code</button>
+        </div>
+        <pre class="c-code-container"><code id="cSourceCode">#include&lt;stdio.h&gt;
+#include&lt;math.h&gt;
+#include&lt;stdlib.h&gt;
+#include&lt;windows.h&gt;
+main()
+{
+	HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
+	int ch;
+	SetConsoleTextAttribute (h, 12);
+	printf("                                                               &gt;&gt;&gt;&gt; WELCOME &lt;&lt;&lt;&lt;\n");
+	SetConsoleTextAttribute (h, 16);
+	printf("----#### &lt;&lt;&lt;&lt; MENU &gt;&gt;&gt;&gt; ####----\n");
+	SetConsoleTextAttribute (h, 4);
+	printf("- AFFECTATION     : # 1 \n");
+	SetConsoleTextAttribute (h, 11);
+	printf("- CALCULES SIMPLES: # 2 \n");
+	SetConsoleTextAttribute (h, 10);
+	printf("- LES CONDITIONS  : # 3 \n");
+	SetConsoleTextAttribute (h, 13);
+	printf("- LES BOUCLES -   : # 4 \n");
+	SetConsoleTextAttribute (h, 3);
+	printf("----------------------- \n");
+	SetConsoleTextAttribute (h, 6);
+	printf("tapez votre choix : # ");
+	scanf("%d",&amp;ch);
+	if(ch == 1)
+	{
+		int ch1;
+		SetConsoleTextAttribute (h, 4);
+		printf("----#### CHAPITRE 1 : AFFECTATION  ####----\n");
+		SetConsoleTextAttribute (h, 15);
+		printf("exercice 1 :\n"); 
+		printf("exercice 2 : \n");
+		printf("exercice 3 : \n");
+		printf("exercice 4 : \n");
+		printf("exercice 5 : \n");
+		printf("exercice 6 : \n");
+		SetConsoleTextAttribute (h, 4);
+		printf("----------------\n");
+		SetConsoleTextAttribute (h, 15);
+		printf("choisir votre execrice :");
+		scanf("%d",&amp;ch1);
+		if(ch1 == 1)
+		{
+			int a,b;
+			a = 2;
+			b = 3;
+			a = b;
+			printf("a = %d b = %d \n",a,b); 
+		}
+		if(ch1 == 2)
+		{
+			int a,b,c;
+			a = 2;
+			b = 3;
+			c = a;
+			a = b;
+			b = c;
+			printf("a = %d \n b = %d \n",a,b);
+		}
+		if (ch1 == 3)
+		{
+			int a,b,c,d;
+			a = 2;
+			b = 3;
+			c = 4;
+			d = c;
+			c = b;
+			b = d;
+			printf(" a = %d \n b = %d \n c = %d \n d=c\n c=b\n b=d\n",a,b,c);
+		}
+		if(ch1 == 4)
+		{
+			int a,b,c,d,e,f;
+			a = 2;
+			b = 3;
+			c = 4;
+			d = a;
+			e = b;
+			f = c;
+			printf(" a = %d \n b = %d \n c = %d \n",a,b,c);
+		}
+		if(ch1 == 5)
+		{
+			int a,b,c;
+			a = 3;
+			b = 7;
+			c = a+b;
+			c = 3+7;
+			c = 10;
+			printf(" a = %d \n b = %d \n c = a+b \n c = %d \n ",a,b,c);
+		}
+		if(ch1 == 6)
+		{
+			int a,b,c;
+			a = 3;
+			b = 10;
+			c = a+b;
+			b = a+b;
+			a = c;
+			c = 13;
+			b = 13;
+			a = 13;
+			printf("c =a+b %d \n b =a+b %d \n a =c %d \n",a,b,c);
+		}
+	}
+	if(ch == 2)
+	{
+		int ch2;
+		SetConsoleTextAttribute (h, 11);
+		printf("----#### CHAPITRE 2 : CALCULE SIMPLES  ####----\n");
+		SetConsoleTextAttribute (h, 15);
+		printf("exercice 1 :-&gt;(X)&lt;-\n");
+		printf("exercice 2 :-&gt;(/)&lt;- \n");
+		printf("exercice 3 :-&gt;(^)&lt;-\n");
+		printf("exercice 4 :-&gt;(+)&lt;-\n");
+		printf("exercice 5 :-&gt;(-)&lt;-\n");
+		printf("exercice 6 :-&gt;(TVA)&lt;- \n");
+		SetConsoleTextAttribute (h, 11);
+		printf("-----------------------\n");
+		SetConsoleTextAttribute (h, 15);
+		printf("choisir votre execrice :");
+		scanf("%d",&amp;ch2);
+		if(ch2 == 1)
+		{
+			int nb, dbl;
+			printf("inter the nomber :");
+			scanf("%d",&amp;nb);
+			printf("inter the nomber :");
+			scanf("%d",&amp;dbl);
+			dbl = nb * 2;
+			printf("the nomber is %d",dbl);
+		}
+		if(ch2 == 2)
+		{
+			int nb, nb2, resulte;
+			printf("inter the nomber :");
+			scanf("%d",&amp;nb);
+			printf("inter the nomber :");
+			scanf("%d",&amp;nb2);
+			resulte = nb / nb2;
+			printf("the nomber is %d", resulte);
+		}
+		if(ch2 == 3)
+		{
+			int nb,carre;
+			printf("inter the nomber :");
+			scanf("%d",&amp;nb);
+			carre = nb*nb;
+			printf("the nomber is %d",carre);
+		}
+		if(ch2 == 4)
+		{
+			int nb,nb2,resulte;
+			printf("inter the nomber :");
+			scanf("%d",&amp;nb);
+			printf("inter the nomber :");
+			scanf("%d",&amp;nb2);
+			resulte= nb+nb2;
+			printf("the nomber is %d",resulte);
+		}
+		if(ch2 == 5)
+		{
+			int nb,nb2,resulte;
+			printf("inter the nomber :");
+			scanf("%d",&amp;nb);
+			printf("inter the nomber :");
+			scanf("%d",&amp;nb2);
+			resulte = nb-nb2;
+			printf("the nomber is %d",resulte);
+		}
+		if(ch2 == 6)
+		{
+			int nb;
+			float  pht,tva,pttc;
+			printf("entrez le nomber de prix:");
+			scanf("%f",&amp;nb);
+			printf("entrez le prix :");
+			scanf("%f",&amp;pht);
+			printf("entez le taux:");
+			scanf("%f",&amp;tva);
+			pttc= nb*pht*(1+pttc);
+			printf("resulte :");
+		}
+
+	}
+	if(ch == 3)
+	{
+		int ch3;
+		SetConsoleTextAttribute (h, 10);
+		printf("----#### CHAPITRE 3 : LES CONDITION ####----\n");
+		SetConsoleTextAttribute (h, 15);
+		printf("exercice 1 : la note 0-20\n");
+		printf("exercice 2 : prix (0.5--0.4--0.3)\n");
+		printf("exercice 3 : x = -b/a\n");
+		printf("exercice 4 : a==b egale et dif\n");
+		printf("exercice 5 : 200 = 10 %\n");
+		printf("exercice 6 : max et egaux\n");
+		printf("exercice 7 : comande et livraison \n");
+		printf("exercice 8 : Delta \n");
+		SetConsoleTextAttribute (h, 10);
+		printf("--------------------------- \n");
+		SetConsoleTextAttribute (h, 15);
+		printf("choisir votre execrice :");
+		scanf("%d",&amp;ch3);
+		if(ch3==1)
+		{
+			float nb;
+			printf("donne la note :");
+			scanf("%f",&amp;nb);
+		if (nb&gt;=0 and nb&lt;10)
+		{
+			printf("resulte :no admis %f",nb);
+		}
+		else if (nb&gt;=10 and nb&lt;=20)
+		{
+			printf("resulte : admis %f",nb);
+		}
+		else
+		{
+			printf("resulat : Errore");
+		}
+		}
+		if(ch3==2)
+		{
+			int nb,prix;
+			printf("donne un nombre :");
+			scanf("%d",nb);
+			if (nb&gt;=0 and nb&lt;10)
+		{
+			prix= 0,5 * nb;
+			printf("resultat:%d",prix);
+	
+		}
+		else if (nb&gt;=10 and nb&lt;20)
+		{
+			prix=0,4*nb;
+			printf("resultat:%d",prix);
+		}
+		else if (nb&gt;=20 and nb&lt;=100)
+		{
+			prix= 0,3 * nb;
+			printf("resultat:%d",prix);
+		}
+		}
+		if(ch3==3)
+		{
+			float a,b,x;
+			printf("donne la valeur a = \n");
+			scanf("%f",&amp;a);
+			printf("donne la valeur b = \n");
+			scanf("%f",&amp;b);
+			if(a==0)
+		{
+			printf("doit etre diff 0");
+		}
+		else 
+		{
+			x=-b/a;
+			printf("resulte de valeur x := %f",x);
+		}
+		}
+		if(ch3==4)
+		{
+			int a,b;
+			printf("donne le nombre	a :");
+			scanf("%d",&amp;a);
+			printf("donne le nombre b :");
+			scanf("%d",&amp;b);
+			if(a==b)
+		{
+			printf(" resulte : egaux");
+		}else
+		{
+			printf("resulte : differents");
+		}
+		}
+		if(ch3==5)
+		{
+			float prix;
+			printf("donne le montant : ");
+			scanf("%f",&amp;prix);
+			if(200&lt;=prix)
+		{
+			prix= prix-prix*10/100;
+			printf("resulte : reduction de %f",prix);
+		}else
+		{
+			printf("resulte : no reduction %f \n",prix);
+		}
+		}
+		if(ch3==6)
+		{
+			int nb,nb2,nb3;
+			printf("donne le nombre nb 1 :");
+			scanf("%d",&amp;nb);
+			printf("donne le nombre nb 2 :");
+			scanf("%d",&amp;nb2);
+			printf("donne le nombre nb 3 :");
+			scanf("%d",&amp;nb3);
+			if(nb&gt;nb2 and nb&gt;nb3)
+		{
+			printf("resulte: nb %d",nb);
+		}
+		if(nb2&gt;nb and nb2&gt;nb3)
+		{
+			printf("resulte : nb2 %d",nb2);
+		}else if(nb3&gt;nb and nb3&gt;nb2)
+		{
+			printf("resulte : nb3 %d",nb3);
+		}
+		else if(nb==nb2 and nb==nb3)
+		{
+			printf("resulte :egaux %d = %d = %d = %d",nb,nb2,nb3);
+		}
+		else if (nb==nb2 and nb3&gt;nb)
+		{
+			printf("resulte :%d",nb3);
+		}
+		else if(nb2==nb3 and nb&gt;nb2)
+		{
+			printf("resulte :%d",nb);
+		}
+		else if(nb3==nb and nb2&gt;nb3)
+		{
+			printf("resulte :%d",nb2);
+		}
+		else if(nb==nb2 and nb3&lt;nb)
+		{
+			printf("resulte :%d",nb);
+		}
+		else if(nb2==nb3 and nb&lt;nb2)
+		{
+			printf("resulte :%d",nb2);
+		}
+		else if(nb3==nb and nb2&lt;nb3)
+		{
+			printf("resulte :%d",nb3);
+		}
+		}
+		if(ch==7)
+		{
+			float cmd,t_cmd;
+   			int zone,frais;
+    		printf("donner le totale de la commande :");
+    		scanf("%f",&amp;cmd);
+    		printf("zone de livraison : (ville / hors ville)");
+    		scanf("%d",&amp;zone);
+    		if(zone !=1 or zone !=2)
+    	{
+        	printf("tapez 1 pour ville ou 2 pour hors ville");
+    	}
+		else
+    	{
+        if(cmd &gt;= 300)
+    	{
+        	t_cmd = cmd;
+        	printf("le totale de la commande est totale = %f",t_cmd);
+    	}
+		else if(cmd &lt; 300 and cmd &gt;0)
+    	{
+        if(zone == 1)
+        {
+            frais = 20;
+            t_cmd = cmd + frais;
+        }
+		else if(zone == 2)
+        {
+            frais = 40;
+            t_cmd = cmd + frais    ;
+        }
+        printf("commande = %f\n",cmd);
+        printf("frais de livraison = %d \n",frais);
+        printf("totale a payer = %f \n",t_cmd);
+    	}
+    	}
+		}
+		if(ch==8)
+		{
+			float a,b,c,d,x,x1,x2;
+			printf("donne a:");
+			scanf("%f",&amp;a);
+			printf("donne b:");
+			scanf("%f",&amp;b);
+			printf("donne c:");
+			scanf("%f",&amp;c);
+			d = b*b - 4*a*c;
+		if(d &gt; 0)
+		{
+			x1 = (-b-sqrt(d))/2*a;
+			x2 = (-b+sqrt(d)) /2*a;
+			printf("solition 1:%f",x1);
+			printf("solition 2:%f",x2);
+		}
+		else if(d == 0)
+		{
+			x = -b/2*a;
+			printf("solition: %f",x);
+		}
+		else if(d &lt; 0)
+		{
+			printf("ensemble vide");
+		}
+		}
+
+	}	
+	if(ch == 4)
+	{
+		int ch4;
+		SetConsoleTextAttribute (h, 13);
+		printf("----#### LES BOUCLES  :   ####----\n");
+		SetConsoleTextAttribute (h, 15);
+		printf(" les boucle de (for)       (1) \n "); 
+		printf("les boucle de (while)     (2) \n");
+		printf(" les boucle de ( do while) (3) \n");
+		printf("choisir votre boucle       :");
+		scanf("%d",&amp;ch4);
+		if(ch4 == 1)
+		{
+			int ch;
+			printf(" exercice 1 : ra9m mdroub fnfsou\n ");
+			printf("exercice 2 : 2.4.6...=20\n ");
+			printf("exercice 3 : 100.99.98.97...1\n ");
+			printf("exercice 4 : \n ");
+			printf("exercice 5 : jdwal darb 12 \n ");
+			SetConsoleTextAttribute (h, 13);
+			printf("------------------------------- \n");
+			SetConsoleTextAttribute (h, 15);
+			printf("choisir votre exercice : ");
+			scanf("%d",&amp;ch);
+			if(ch == 1)
+			{
+				int x,puiss;
+				int i,n;
+				printf("donne valui de x :");
+				scanf("%d",&amp;x);
+				printf("donne valui de n :");
+				scanf("%d",&amp;n);
+				puiss = 1;
+				for(i=1; i&lt;=n; i++)
+				{
+					puiss = puiss * x;
+				}
+				printf("la puissance final : %d",puiss);
+			}
+			if(ch == 2)
+			{
+				int i,nb;
+				nb = 0;
+				printf("aficher les nombres :");
+				for(i=0; i&lt;=9;i++)
+				{
+					nb = nb + 2;
+					printf("resulte %d :",nb);
+				}
+			
+	
+			}
+			if(ch == 3)
+			{
+				int i,nb;
+				printf("give a nombre :");
+				scanf("%d",&amp;nb);
+				if(nb&lt;=0)
+			{
+				printf("Errore just a positif nombres :");
+			}else
+			{
+			
+			for(i = nb;i&gt;1;i--)
+			{
+				nb = nb-1;
+				printf(" %d ",nb);
+			}
+			}
+			}
+			if(ch == 4)
+			{
+				int i,n,m;
+				printf("donne le nombre :");
+				scanf("%d",&amp;n);
+				for(i=1;i&lt;=10;i++)
+				{
+					m = n*i;
+					printf(" %d ",m);
+				}
+			}
+			if(ch == 5)
+			{
+				int i,n,m,j;
+				for(i=1 ; i&lt;=12 ; i++)
+				{
+					printf(" \n ");
+					for(j = 1 ; j&lt;=12 ; j++)
+					{
+						m = i*j;
+						printf(" %d\t ",m);
+					}
+				}
+			}
+   		}
+   		if(ch4 == 2)
+   		{
+			int ch;
+			printf(" exercice 1 : password 1234 \n ");
+			printf("exercice 2 : secert nombre (7) \n ");
+			printf("exercice 3 : saisit (merjan)\n ");
+			SetConsoleTextAttribute (h, 13);
+			printf("------------------------------ \n");
+			SetConsoleTextAttribute (h, 15);
+			printf("choisir votre exercice : ");
+			scanf("%d",&amp;ch);
+			if(ch == 1)
+			{
+				int password;
+				printf("give the password :");
+				scanf("%d",&amp;password);
+				while(password != 1234)
+				{
+					printf("password incorrect \n give the password  : ");
+					scanf("%d",&amp;password);
+				}
+				printf("password correct :	WELCOME	");
+			}
+			if(ch == 2)
+			{
+				int nb;
+				printf("donne le nombre secret :");
+				scanf("%d",&amp;nb);
+				while(nb != 7)
+				{
+					if(nb &lt; 7)
+					{
+						printf(" zid chwi:");
+						scanf("%d",&amp;nb);
+					}
+					else if(nb &gt; 7)
+					{
+						printf(" zid n9es : ");
+						scanf("%d",&amp;nb);
+					}
+				}
+				printf("le nombre correct");
+			}
+			if(ch == 3)
+			{
+				int prx,ttl=0;
+				printf("donne le prix :");
+				scanf("%d",&amp;prx);
+				while(prx !=0)
+				{
+					if(prx &gt; 0)
+					{
+						ttl = ttl + prx;
+					}
+					else
+					{
+						printf("404 khata2 mtba3i \ndonne le prix : ");
+					}
+					printf("donne le prix :");
+					scanf("%d",&amp;prx);
+				}
+				printf("prix total %d",ttl);
+			}
+		}
+  	}
+	printf(" \n final");
+	system("\n pause \n");
+	system("cls");
+	return main();
+}</code></pre>
+      </section>
+
+      <!-- Standalone Contact Me view -->
+      <section class="contact-page" id="contactPage" aria-label="Contact links">
+        <h2 class="contact-center-title" id="contactPanelTitle">Contact Me</h2>
+        <div class="contact-cards">
+          <a href="https://www.facebook.com/search/top?q=Bouchtita%20Mohcine" target="_blank" rel="noopener noreferrer" class="social-card">
+            <span class="social-logo logo-fb" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M13.5 22v-8.2h2.7l.4-3.2h-3.1V8.5c0-.9.3-1.6 1.6-1.6h1.7V4.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.4H8v3.2h2.8V22h2.7z"/>
+              </svg>
+            </span>
+            <span class="social-name">Facebook</span>
+            <span class="social-handle">Bouchtita Mohcine</span>
+          </a>
+
+          <a href="mailto:bouchtitamouhcine@gmail.com" class="social-card">
+            <span class="social-logo logo-email" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm0 2v.4l8 5 8-5V8H4zm16 8v-5.2l-7.4 4.6a1 1 0 0 1-1.2 0L4 10.8V16h16z"/>
+              </svg>
+            </span>
+            <span class="social-name">Email</span>
+            <span class="social-handle">bouchtitamouhcine@gmail.com</span>
+          </a>
+
+          <a href="https://instagram.com/b04_mouhcine" target="_blank" rel="noopener noreferrer" class="social-card">
+            <span class="social-logo logo-ig" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M7.8 2h8.4A5.8 5.8 0 0 1 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8A5.8 5.8 0 0 1 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm0 2A3.8 3.8 0 0 0 4 7.8v8.4A3.8 3.8 0 0 0 7.8 20h8.4a3.8 3.8 0 0 0 3.8-3.8V7.8A3.8 3.8 0 0 0 16.2 4H7.8zm4.2 3.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 0 1 12 7.5zm0 2A2.5 2.5 0 1 0 14.5 12 2.5 2.5 0 0 0 12 9.5zm5.75-3.25a1.25 1.25 0 1 1-1.25 1.25 1.25 1.25 0 0 1 1.25-1.25z"/>
+              </svg>
+            </span>
+            <span class="social-name">Instagram</span>
+            <span class="social-handle">@b04_mouhcine</span>
+          </a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Smooth welcome screen entry handling
+    const welcomeScreen = document.getElementById('welcomeScreen');
+    const mainSite = document.getElementById('mainSite');
+    const clickHereBtn = document.getElementById('clickHereBtn');
+    const clickEnterBtn = document.getElementById('clickEnterBtn');
+
+    let isEntered = false;
+
+    function openSmoothly() {
+      if (isEntered) return;
+      isEntered = true;
+      if (welcomeScreen) {
+        welcomeScreen.classList.add('smooth-open');
+      }
+      if (mainSite) {
+        mainSite.classList.add('visible');
+      }
+    }
+
+    if (clickHereBtn) {
+      clickHereBtn.addEventListener('click', openSmoothly);
+    }
+    if (clickEnterBtn) {
+      clickEnterBtn.addEventListener('click', openSmoothly);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !isEntered) {
+        e.preventDefault();
+        openSmoothly();
+      }
+    });
+
+    // Sidebar Menu dropdown toggle & nested Licence 4-box toggle
+    const menuDropdown = document.getElementById('menuDropdown');
+    const menuToggleBtn = document.getElementById('menuToggleBtn');
+    const licenceSubDropdown = document.getElementById('licenceSubDropdown');
+    const menuLicenceBtn = document.getElementById('menuLicence');
+    const menuLicenceArrow = document.getElementById('menuLicenceArrow');
+
+    menuToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      menuDropdown.classList.toggle('open');
+    });
+
+    menuLicenceBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isSubOpen = licenceSubDropdown.classList.toggle('open');
+      menuLicenceBtn.setAttribute('aria-expanded', String(isSubOpen));
+      if (menuLicenceArrow) {
+        menuLicenceArrow.textContent = isSubOpen ? '▴' : '▾';
+      }
+    });
+
+    // View switching between Home, Licence Lessons, Big Project, and Contact Me
+    const homeView = document.getElementById('homeView');
+    const lessonPage = document.getElementById('lessonPage');
+    const bigProjectPage = document.getElementById('bigProjectPage');
+    const contactPage = document.getElementById('contactPage');
+    const navHome = document.getElementById('navHome');
+    const navBigProject = document.getElementById('navBigProject');
+    const navContactBtn = document.getElementById('navContactBtn');
+    const licenceBoxBtns = document.querySelectorAll('.licence-box-btn');
+    const bouclesSubboxes = document.getElementById('bouclesSubboxes');
+    const loopTypeBtns = document.querySelectorAll('.loop-type-btn');
+    const copyCCodeBtn = document.getElementById('copyCCodeBtn');
+
+    let currentTopic = null;
+    let currentLoopType = null;
+
+    /* Exact C code sections extracted from the Big Project C source */
+    const cChapterSnippets = {
+      affectation: `\tif(ch == 1)
+\t{
+\t\tint ch1;
+\t\tSetConsoleTextAttribute (h, 4);
+\t\tprintf("----#### CHAPITRE 1 : AFFECTATION  ####----\\n");
+\t\tSetConsoleTextAttribute (h, 15);
+\t\texercice 1 :\\n"); 
+\t\tprintf("exercice 2 : \\n");
+\t\tprintf("exercice 3 : \\n");
+\t\tprintf("exercice 4 : \\n");
+\t\tprintf("exercice 5 : \\n");
+\t\tprintf("exercice 6 : \\n");
+\t\tSetConsoleTextAttribute (h, 4);
+\t\tprintf("----------------\\n");
+\t\tSetConsoleTextAttribute (h, 15);
+\t\tprintf("choisir votre execrice :");
+\t\tscanf("%d",&ch1);
+\t\tif(ch1 == 1)
+\t\t{
+\t\t\tint a,b;
+\t\t\ta = 2;
+\t\t\tb = 3;
+\t\t\ta = b;
+\t\t\tprintf("a = %d b = %d \\n",a,b); 
+\t\t}
+\t\tif(ch1 == 2)
+\t\t{
+\t\t\tint a,b,c;
+\t\t\ta = 2;
+\t\t\tb = 3;
+\t\t\tc = a;
+\t\t\ta = b;
+\t\t\tb = c;
+\t\t\tprintf("a = %d \\n b = %d \\n",a,b);
+\t\t}
+\t\tif (ch1 == 3)
+\t\t{
+\t\t\tint a,b,c,d;
+\t\t\ta = 2;
+\t\t\tb = 3;
+\t\t\tc = 4;
+\t\t\td = c;
+\t\t\tc = b;
+\t\t\tb = d;
+\t\t\tprintf(" a = %d \\n b = %d \\n c = %d \\n d=c\\n c=b\\n b=d\\n",a,b,c);
+\t\t}
+\t\tif(ch1 == 4)
+\t\t{
+\t\t\tint a,b,c,d,e,f;
+\t\t\ta = 2;
+\t\t\tb = 3;
+\t\t\tc = 4;
+\t\t\td = a;
+\t\t\te = b;
+\t\t\tf = c;
+\t\t\tprintf(" a = %d \\n b = %d \\n c = %d \\n",a,b,c);
+\t\t}
+\t\tif(ch1 == 5)
+\t\t{
+\t\t\tint a,b,c;
+\t\t\ta = 3;
+\t\t\tb = 7;
+\t\t\tc = a+b;
+\t\t\tc = 3+7;
+\t\t\tc = 10;
+\t\t\tprintf(" a = %d \\n b = %d \\n c = a+b \\n c = %d \\n ",a,b,c);
+\t\t}
+\t\tif(ch1 == 6)
+\t\t{
+\t\t\tint a,b,c;
+\t\t\ta = 3;
+\t\t\tb = 10;
+\t\t\tc = a+b;
+\t\t\tb = a+b;
+\t\t\ta = c;
+\t\t\tc = 13;
+\t\t\tb = 13;
+\t\t\ta = 13;
+\t\t\tprintf("c =a+b %d \\n b =a+b %d \\n a =c %d \\n",a,b,c);
+\t\t}
+\t}`,
+      calcul: `\tif(ch == 2)
+\t{
+\t\tint ch2;
+\t\tSetConsoleTextAttribute (h, 11);
+\t\tprintf("----#### CHAPITRE 2 : CALCULE SIMPLES  ####----\\n");
+\t\tSetConsoleTextAttribute (h, 15);
+\t\tprintf("exercice 1 :->(X)<-\\n");
+\t\tprintf("exercice 2 :->(/)<- \\n");
+\t\tprintf("exercice 3 :->(^)<-\\n");
+\t\tprintf("exercice 4 :->(+)<-\\n");
+\t\tprintf("exercice 5 :->(-)<-\\n");
+\t\tprintf("exercice 6 :->(TVA)<- \\n");
+\t\tSetConsoleTextAttribute (h, 11);
+\t\tprintf("-----------------------\\n");
+\t\tSetConsoleTextAttribute (h, 15);
+\t\tprintf("choisir votre execrice :");
+\t\tscanf("%d",&ch2);
+\t\tif(ch2 == 1)
+\t\t{
+\t\t\tint nb, dbl;
+\t\t\tprintf("inter the nomber :");
+\t\t\tscanf("%d",&nb);
+\t\t\tprintf("inter the nomber :");
+\t\t\tscanf("%d",&dbl);
+\t\t\tdbl = nb * 2;
+\t\t\tprintf("the nomber is %d",dbl);
+\t\t}
+\t\tif(ch2 == 2)
+\t\t{
+\t\t\tint nb, nb2, resulte;
+\t\t\tprintf("inter the nomber :");
+\t\t\tscanf("%d",&nb);
+\t\t\tprintf("inter the nomber :");
+\t\t\tscanf("%d",&nb2);
+\t\t\tresulte = nb / nb2;
+\t\t\tprintf("the nomber is %d", resulte);
+\t\t}
+\t\tif(ch2 == 3)
+\t\t{
+\t\t\tint nb,carre;
+\t\t\tprintf("inter the nomber :");
+\t\t\tscanf("%d",&nb);
+\t\t\tcarre = nb*nb;
+\t\t\tprintf("the nomber is %d",carre);
+\t\t}
+\t\tif(ch2 == 4)
+\t\t{
+\t\t\tint nb,nb2,resulte;
+\t\t\tprintf("inter the nomber :");
+\t\t\tscanf("%d",&nb);
+\t\t\tprintf("inter the nomber :");
+\t\t\tscanf("%d",&nb2);
+\t\t\tresulte= nb+nb2;
+\t\t\tprintf("the nomber is %d",resulte);
+\t\t}
+\t\tif(ch2 == 5)
+\t\t{
+\t\t\tint nb,nb2,resulte;
+\t\t\tprintf("inter the nomber :");
+\t\t\tscanf("%d",&nb);
+\t\t\tprintf("inter the nomber :");
+\t\t\tscanf("%d",&nb2);
+\t\t\tresulte = nb-nb2;
+\t\t\tprintf("the nomber is %d",resulte);
+\t\t}
+\t\tif(ch2 == 6)
+\t\t{
+\t\t\tint nb;
+\t\t\tfloat  pht,tva,pttc;
+\t\t\tprintf("entrez le nomber de prix:");
+\t\t\tscanf("%f",&nb);
+\t\t\tprintf("entrez le prix :");
+\t\t\tscanf("%f",&pht);
+\t\t\tprintf("entez le taux:");
+\t\t\tscanf("%f",&tva);
+\t\t\tpttc= nb*pht*(1+pttc);
+\t\t\tprintf("resulte :");
+\t\t}
+
+\t}`,
+      condition: `\tif(ch == 3)
+\t{
+\t\tint ch3;
+\t\tSetConsoleTextAttribute (h, 10);
+\t\tprintf("----#### CHAPITRE 3 : LES CONDITION ####----\\n");
+\t\tSetConsoleTextAttribute (h, 15);
+\t\texercice 1 : la note 0-20\\n");
+\t\tprintf("exercice 2 : prix (0.5--0.4--0.3)\\n");
+\t\tprintf("exercice 3 : x = -b/a\\n");
+\t\tprintf("exercice 4 : a==b egale et dif\\n");
+\t\tprintf("exercice 5 : 200 = 10 %\\n");
+\t\tprintf("exercice 6 : max et egaux\\n");
+\t\tprintf("exercice 7 : comande et livraison \\n");
+\t\tprintf("exercice 8 : Delta \\n");
+\t\tSetConsoleTextAttribute (h, 10);
+\t\tprintf("--------------------------- \\n");
+\t\tSetConsoleTextAttribute (h, 15);
+\t\tprintf("choisir votre execrice :");
+\t\tscanf("%d",&ch3);
+\t\tif(ch3==1)
+\t\t{
+\t\t\tfloat nb;
+\t\t\tprintf("donne la note :");
+\t\t\tscanf("%f",&nb);
+\t\tif (nb>=0 and nb<10)
+\t\t{
+\t\t\tprintf("resulte :no admis %f",nb);
+\t\t}
+\t\telse if (nb>=10 and nb<=20)
+\t\t{
+\t\t\tprintf("resulte : admis %f",nb);
+\t\t}
+\t\telse
+\t\t{
+\t\t\tprintf("resulat : Errore");
+\t\t}
+\t\t}
+\t\tif(ch3==2)
+\t\t{
+\t\t\tint nb,prix;
+\t\t\tprintf("donne un nombre :");
+\t\t\tscanf("%d",nb);
+\t\t\tif (nb>=0 and nb<10)
+\t\t{
+\t\t\tprix= 0,5 * nb;
+\t\t\tprintf("resultat:%d",prix);
+\t
+\t\t}
+\t\telse if (nb>=10 and nb<20)
+\t\t{
+\t\t\tprix=0,4*nb;
+\t\t\tprintf("resultat:%d",prix);
+\t\t}
+\t\telse if (nb>=20 and nb<=100)
+\t\t{
+\t\t\tprix= 0,3 * nb;
+\t\t\tprintf("resultat:%d",prix);
+\t\t}
+\t\t}
+\t\tif(ch3==3)
+\t\t{
+\t\t\tfloat a,b,x;
+\t\t\tprintf("donne la valeur a = \\n");
+\t\t\tscanf("%f",&a);
+\t\t\tprintf("donne la valeur b = \\n");
+\t\t\tscanf("%f",&b);
+\t\t\tif(a==0)
+\t\t{
+\t\t\tprintf("doit etre diff 0");
+\t\t}
+\t\telse 
+\t\t{
+\t\t\tx=-b/a;
+\t\t\tprintf("resulte de valeur x := %f",x);
+\t\t}
+\t\t}
+\t\tif(ch3==4)
+\t\t{
+\t\t\tint a,b;
+\t\t\tprintf("donne le nombre\ta :");
+\t\t\tscanf("%d",&a);
+\t\t\tprintf("donne le nombre b :");
+\t\t\tscanf("%d",&b);
+\t\t\tif(a==b)
+\t\t{
+\t\t\tprintf(" resulte : egaux");
+\t\t}else
+\t\t{
+\t\t\tprintf("resulte : differents");
+\t\t}
+\t\t}
+\t\tif(ch3==5)
+\t\t{
+\t\t\tfloat prix;
+\t\t\tprintf("donne le montant : ");
+\t\t\tscanf("%f",&prix);
+\t\t\tif(200<=prix)
+\t\t{
+\t\t\tprix= prix-prix*10/100;
+\t\t\tprintf("resulte : reduction de %f",prix);
+\t\t}else
+\t\t{
+\t\t\tprintf("resulte : no reduction %f \\n",prix);
+\t\t}
+\t\t}
+\t\tif(ch3==6)
+\t\t{
+\t\t\tint nb,nb2,nb3;
+\t\t\tprintf("donne le nombre nb 1 :");
+\t\t\tscanf("%d",&nb);
+\t\t\tprintf("donne le nombre nb 2 :");
+\t\t\tscanf("%d",&nb2);
+\t\t\tprintf("donne le nombre nb 3 :");
+\t\t\tscanf("%d",&nb3);
+\t\t\tif(nb>nb2 and nb>nb3)
+\t\t{
+\t\t\tprintf("resulte: nb %d",nb);
+\t\t}
+\t\tif(nb2>nb and nb2>nb3)
+\t\t{
+\t\t\tprintf("resulte : nb2 %d",nb2);
+\t\t}else if(nb3>nb and nb3>nb2)
+\t\t{
+\t\t\tprintf("resulte : nb3 %d",nb3);
+\t\t}
+\t\telse if(nb==nb2 and nb==nb3)
+\t\t{
+\t\t\tprintf("resulte :egaux %d = %d = %d = %d",nb,nb2,nb3);
+\t\t}
+\t\telse if (nb==nb2 and nb3>nb)
+\t\t{
+\t\t\tprintf("resulte :%d",nb3);
+\t\t}
+\t\telse if(nb2==nb3 and nb>nb2)
+\t\t{
+\t\t\tprintf("resulte :%d",nb);
+\t\t}
+\t\telse if(nb3==nb and nb2>nb3)
+\t\t{
+\t\t\tprintf("resulte :%d",nb2);
+\t\t}
+\t\telse if(nb==nb2 and nb3<nb)
+\t\t{
+\t\t\tprintf("resulte :%d",nb);
+\t\t}
+\t\telse if(nb2==nb3 and nb<nb2)
+\t\t{
+\t\t\tprintf("resulte :%d",nb2);
+\t\t}
+\t\telse if(nb3==nb and nb2<nb3)
+\t\t{
+\t\t\tprintf("resulte :%d",nb3);
+\t\t}
+\t\t}
+\t\tif(ch==7)
+\t\t{
+\t\t\tfloat cmd,t_cmd;
+   \t\t\tint zone,frais;
+    \t\tprintf("donner le totale de la commande :");
+    \t\tscanf("%f",&cmd);
+    \t\tprintf("zone de livraison : (ville / hors ville)");
+    \t\tscanf("%d",&zone);
+    \t\tif(zone !=1 or zone !=2)
+    \t{
+        \tprintf("tapez 1 pour ville ou 2 pour hors ville");
+    \t}
+\t\telse
+    \t{
+        if(cmd >= 300)
+    \t{
+        \tt_cmd = cmd;
+        \tprintf("le totale de la commande est totale = %f",t_cmd);
+    \t}
+\t\telse if(cmd < 300 and cmd >0)
+    \t{
+        if(zone == 1)
+        {
+            frais = 20;
+            t_cmd = cmd + frais;
+        }
+\t\telse if(zone == 2)
+        {
+            frais = 40;
+            t_cmd = cmd + frais    ;
+        }
+        printf("commande = %f\\n",cmd);
+        printf("frais de livraison = %d \\n",frais);
+        printf("totale a payer = %f \\n",t_cmd);
+    \t}
+    \t}
+\t\t}
+\t\tif(ch==8)
+\t\t{
+\t\t\tfloat a,b,c,d,x,x1,x2;
+\t\t\tprintf("donne a:");
+\t\t\tscanf("%f",&a);
+\t\t\tprintf("donne b:");
+\t\t\tscanf("%f",&b);
+\t\t\tprintf("donne c:");
+\t\t\tscanf("%f",&c);
+\t\t\td = b*b - 4*a*c;
+\t\tif(d > 0)
+\t\t{
+\t\t\tx1 = (-b-sqrt(d))/2*a;
+\t\t\tx2 = (-b+sqrt(d)) /2*a;
+\t\t\tprintf("solition 1:%f",x1);
+\t\t\tprintf("solition 2:%f",x2);
+\t\t}
+\t\telse if(d == 0)
+\t\t{
+\t\t\tx = -b/2*a;
+\t\t\tprintf("solition: %f",x);
+\t\t}
+\t\telse if(d < 0)
+\t\t{
+\t\t\tprintf("ensemble vide");
+\t\t}
+\t\t}
+
+\t}`,
+      boucles: `\tif(ch == 4)
+\t{
+\t\tint ch4;
+\t\tSetConsoleTextAttribute (h, 13);
+\t\tprintf("----#### LES BOUCLES  :   ####----\\n");
+\t\tSetConsoleTextAttribute (h, 15);
+\t\tprintf(" les boucle de (for)       (1) \\n "); 
+\t\tprintf("les boucle de (while)     (2) \\n");
+\t\tprintf(" les boucle de ( do while) (3) \\n");
+\t\tprintf("choisir votre boucle       :");
+\t\tscanf("%d",&ch4);
+\t\tif(ch4 == 1)
+\t\t{
+\t\t\tint ch;
+\t\t\tprintf(" exercice 1 : ra9m mdroub fnfsou\\n ");
+\t\t\texercice 2 : 2.4.6...=20\\n ");
+\t\t\texercice 3 : 100.99.98.97...1\\n ");
+\t\t\texercice 4 : \\n ");
+\t\t\texercice 5 : jdwal darb 12 \\n ");
+\t\t\tSetConsoleTextAttribute (h, 13);
+\t\t\tprintf("------------------------------- \\n");
+\t\t\tSetConsoleTextAttribute (h, 15);
+\t\t\tprintf("choisir votre exercice : ");
+\t\t\tscanf("%d",&ch);
+\t\t\tif(ch == 1)
+\t\t\t{
+\t\t\t\tint x,puiss;
+\t\t\t\tint i,n;
+\t\t\t\tprintf("donne valui de x :");
+\t\t\t\tscanf("%d",&x);
+\t\t\t\tprintf("donne valui de n :");
+\t\t\t\tscanf("%d",&n);
+\t\t\t\tpuiss = 1;
+\t\t\t\tfor(i=1; i<=n; i++)
+\t\t\t\t{
+\t\t\t\t\tpuiss = puiss * x;
+\t\t\t\t}
+\t\t\t\tprintf("la puissance final : %d",puiss);
+\t\t\t}
+\t\t\tif(ch == 2)
+\t\t\t{
+\t\t\t\tint i,nb;
+\t\t\t\tnb = 0;
+\t\t\t\tprintf("aficher les nombres :");
+\t\t\t\tfor(i=0; i<=9;i++)
+\t\t\t\t{
+\t\t\t\t\tnb = nb + 2;
+\t\t\t\t\tprintf("resulte %d :",nb);
+\t\t\t\t}
+\t\t\t
+\t
+\t\t\t}
+\t\t\tif(ch == 3)
+\t\t\t{
+\t\t\t\tint i,nb;
+\t\t\t\tprintf("give a nombre :");
+\t\t\t\tscanf("%d",&nb);
+\t\t\t\tif(nb<=0)
+\t\t\t{
+\t\t\t\tprintf("Errore just a positif nombres :");
+\t\t\t}else
+\t\t\t{
+\t\t\t
+\t\t\tfor(i = nb;i>1;i--)
+\t\t\t{
+\t\t\t\tnb = nb-1;
+\t\t\t\tprintf(" %d ",nb);
+\t\t\t}
+\t\t\t}
+\t\t\t}
+\t\t\tif(ch == 4)
+\t\t\t{
+\t\t\t\tint i,n,m;
+\t\t\t\tprintf("donne le nombre :");
+\t\t\t\tscanf("%d",&n);
+\t\t\t\tfor(i=1;i<=10;i++)
+\t\t\t\t{
+\t\t\t\t\tm = n*i;
+\t\t\t\t\tprintf(" %d ",m);
+\t\t\t\t}
+\t\t\t}
+\t\t\tif(ch == 5)
+\t\t\t{
+\t\t\t\tint i,n,m,j;
+\t\t\t\tfor(i=1 ; i<=12 ; i++)
+\t\t\t\t{
+\t\t\t\t\tprintf(" \\n ");
+\t\t\t\t\tfor(j = 1 ; j<=12 ; j++)
+\t\t\t\t\t{
+\t\t\t\t\t\tm = i*j;
+\t\t\t\t\t\tprintf(" %d\\t ",m);
+\t\t\t\t\t}
+\t\t\t\t}
+\t\t\t}
+   \t\t}
+   \t\tif(ch4 == 2)
+   \t\t{
+\t\t\tint ch;
+\t\t\tprintf(" exercice 1 : password 1234 \\n ");
+\t\t\texercice 2 : secert nombre (7) \\n ");
+\t\t\texercice 3 : saisit (merjan)\\n ");
+\t\t\tSetConsoleTextAttribute (h, 13);
+\t\t\tprintf("------------------------------ \\n");
+\t\t\tSetConsoleTextAttribute (h, 15);
+\t\t\tprintf("choisir votre exercice : ");
+\t\t\tscanf("%d",&ch);
+\t\t\tif(ch == 1)
+\t\t\t{
+\t\t\t\tint password;
+\t\t\t\tprintf("give the password :");
+\t\t\t\tscanf("%d",&password);
+\t\t\t\twhile(password != 1234)
+\t\t\t\t{
+\t\t\t\t\tprintf("password incorrect \\n give the password  : ");
+\t\t\t\t\tscanf("%d",&password);
+\t\t\t\t}
+\t\t\t\tprintf("password correct :\\tWELCOME\\t");
+\t\t\t}
+\t\t\tif(ch == 2)
+\t\t\t{
+\t\t\t\tint nb;
+\t\t\t\tprintf("donne le nombre secret :");
+\t\t\t\tscanf("%d",&nb);
+\t\t\t\twhile(nb != 7)
+\t\t\t\t{
+\t\t\t\t\tif(nb < 7)
+\t\t\t\t\t{
+\t\t\t\t\t\tprintf(" zid chwi:");
+\t\t\t\t\t\tscanf("%d",&nb);
+\t\t\t\t\t}
+\t\t\t\t\telse if(nb > 7)
+\t\t\t\t\t{
+\t\t\t\t\t\tprintf(" zid n9es : ");
+\t\t\t\t\t\tscanf("%d",&nb);
+\t\t\t\t\t}
+\t\t\t\t}
+\t\t\t\tprintf("le nombre correct");
+\t\t\t}
+\t\t\tif(ch == 3)
+\t\t\t{
+\t\t\t\tint prx,ttl=0;
+\t\t\t\tprintf("donne le prix :");
+\t\t\t\tscanf("%d",&prx);
+\t\t\t\twhile(prx !=0)
+\t\t\t\t{
+\t\t\t\t\tif(prx > 0)
+\t\t\t\t\t{
+\t\t\t\t\t\tttl = ttl + prx;
+\t\t\t\t\t}
+\t\t\t\t\telse
+\t\t\t\t\t{
+\t\t\t\t\t\tprintf("404 khata2 mtba3i \\ndonne le prix : ");
+\t\t\t\t\t}
+\t\t\t\t\tprintf("donne le prix :");
+\t\t\t\t\tscanf("%d",&prx);
+\t\t\t\t}
+\t\t\t\tprintf("prix total %d",ttl);
+\t\t\t}
+\t\t}
+  \t}`,
+      bouclesFor: `\t\tif(ch4 == 1)
+\t\t{
+\t\t\tint ch;
+\t\t\tprintf(" exercice 1 : ra9m mdroub fnfsou\\n ");
+\t\t\texercice 2 : 2.4.6...=20\\n ");
+\t\t\texercice 3 : 100.99.98.97...1\\n ");
+\t\t\texercice 4 : \\n ");
+\t\t\texercice 5 : jdwal darb 12 \\n ");
+\t\t\tSetConsoleTextAttribute (h, 13);
+\t\t\tprintf("------------------------------- \\n");
+\t\t\tSetConsoleTextAttribute (h, 15);
+\t\t\tprintf("choisir votre exercice : ");
+\t\t\tscanf("%d",&ch);
+\t\t\tif(ch == 1)
+\t\t\t{
+\t\t\t\tint x,puiss;
+\t\t\t\tint i,n;
+\t\t\t\tprintf("donne valui de x :");
+\t\t\t\tscanf("%d",&x);
+\t\t\t\tprintf("donne valui de n :");
+\t\t\t\tscanf("%d",&n);
+\t\t\t\tpuiss = 1;
+\t\t\t\tfor(i=1; i<=n; i++)
+\t\t\t\t{
+\t\t\t\t\tpuiss = puiss * x;
+\t\t\t\t}
+\t\t\t\tprintf("la puissance final : %d",puiss);
+\t\t\t}
+\t\t\tif(ch == 2)
+\t\t\t{
+\t\t\t\tint i,nb;
+\t\t\t\tnb = 0;
+\t\t\t\tprintf("aficher les nombres :");
+\t\t\t\tfor(i=0; i<=9;i++)
+\t\t\t\t{
+\t\t\t\t\tnb = nb + 2;
+\t\t\t\t\tprintf("resulte %d :",nb);
+\t\t\t\t}
+\t\t\t}
+\t\t\tif(ch == 3)
+\t\t\t{
+\t\t\t\tint i,nb;
+\t\t\t\tprintf("give a nombre :");
+\t\t\t\tscanf("%d",&nb);
+\t\t\t\tif(nb<=0)
+\t\t\t{
+\t\t\t\tprintf("Errore just a positif nombres :");
+\t\t\t}else
+\t\t\t{
+\t\t\tfor(i = nb;i>1;i--)
+\t\t\t{
+\t\t\t\tnb = nb-1;
+\t\t\t\tprintf(" %d ",nb);
+\t\t\t}
+\t\t\t}
+\t\t\t}
+\t\t\tif(ch == 4)
+\t\t\t{
+\t\t\t\tint i,n,m;
+\t\t\t\tprintf("donne le nombre :");
+\t\t\t\tscanf("%d",&n);
+\t\t\t\tfor(i=1;i<=10;i++)
+\t\t\t\t{
+\t\t\t\t\tm = n*i;
+\t\t\t\t\tprintf(" %d ",m);
+\t\t\t\t}
+\t\t\t}
+\t\t\tif(ch == 5)
+\t\t\t{
+\t\t\t\tint i,n,m,j;
+\t\t\t\tfor(i=1 ; i<=12 ; i++)
+\t\t\t\t{
+\t\t\t\t\tprintf(" \\n ");
+\t\t\t\t\tfor(j = 1 ; j<=12 ; j++)
+\t\t\t\t\t{
+\t\t\t\t\t\tm = i*j;
+\t\t\t\t\t\tprintf(" %d\\t ",m);
+\t\t\t\t\t}
+\t\t\t\t}
+\t\t\t}
+\t\t}`,
+      bouclesWhile: `\t\tif(ch4 == 2)
+\t\t{
+\t\t\tint ch;
+\t\t\tprintf(" exercice 1 : password 1234 \\n ");
+\t\t\texercice 2 : secert nombre (7) \\n ");
+\t\t\texercice 3 : saisit (merjan)\\n ");
+\t\t\tSetConsoleTextAttribute (h, 13);
+\t\t\tprintf("------------------------------ \\n");
+\t\t\tSetConsoleTextAttribute (h, 15);
+\t\t\tprintf("choisir votre exercice : ");
+\t\t\tscanf("%d",&ch);
+\t\t\tif(ch == 1)
+\t\t\t{
+\t\t\t\tint password;
+\t\t\t\tprintf("give the password :");
+\t\t\t\tscanf("%d",&password);
+\t\t\t\twhile(password != 1234)
+\t\t\t\t{
+\t\t\t\t\tprintf("password incorrect \\n give the password  : ");
+\t\t\t\t\tscanf("%d",&password);
+\t\t\t\t}
+\t\t\t\tprintf("password correct :\\tWELCOME\\t");
+\t\t\t}
+\t\t\tif(ch == 2)
+\t\t\t{
+\t\t\t\tint nb;
+\t\t\t\tprintf("donne le nombre secret :");
+\t\t\t\tscanf("%d",&nb);
+\t\t\t\twhile(nb != 7)
+\t\t\t\t{
+\t\t\t\t\tif(nb < 7)
+\t\t\t\t\t{
+\t\t\t\t\t\tprintf(" zid chwi:");
+\t\t\t\t\t\tscanf("%d",&nb);
+\t\t\t\t\t}
+\t\t\t\t\telse if(nb > 7)
+\t\t\t\t\t{
+\t\t\t\t\t\tprintf(" zid n9es : ");
+\t\t\t\t\t\tscanf("%d",&nb);
+\t\t\t\t\t}
+\t\t\t\t}
+\t\t\t\tprintf("le nombre correct");
+\t\t\t}
+\t\t\tif(ch == 3)
+\t\t\t{
+\t\t\t\tint prx,ttl=0;
+\t\t\t\tprintf("donne le prix :");
+\t\t\t\tscanf("%d",&prx);
+\t\t\t\twhile(prx !=0)
+\t\t\t\t{
+\t\t\t\t\tif(prx > 0)
+\t\t\t\t\t{
+\t\t\t\t\t\tttl = ttl + prx;
+\t\t\t\t\t}
+\t\t\t\t\telse
+\t\t\t\t\t{
+\t\t\t\t\t\tprintf("404 khata2 mtba3i \\ndonne le prix : ");
+\t\t\t\t\t}
+\t\t\t\t\tprintf("donne le prix :");
+\t\t\t\t\tscanf("%d",&prx);
+\t\t\t\t}
+\t\t\t\tprintf("prix total %d",ttl);
+\t\t\t}
+\t\t}`,
+      bouclesDoWhile: `\t\tif(ch4 == 3) /* do while loop in C */
+\t\t{
+\t\t\tint choix, nb;
+\t\t\tdo {
+\t\t\t\tprintf("Entrer un nombre positif (0 pour quitter) : ");
+\t\t\t\tscanf("%d", &nb);
+\t\t\t\tif (nb > 0) {
+\t\t\t\t\tprintf("Nombre saisi : %d\\n", nb);
+\t\t\t\t}
+\t\t\t} while (nb != 0);
+\t\t\tprintf("Fin de la boucle do while.\\n");
+\t\t}`
+    };
+
+    const lessonContent = {
+      affectation: {
+        en: {
+          title: 'Affectation (Assignment)',
+          badge: 'Lessons • Chapitre 1 (C)',
+          desc: 'C code section from Big Project for Chapter 1 (AFFECTATION — exercises 1 to 6).',
+          code: cChapterSnippets.affectation
+        },
+        fr: {
+          title: 'Affectation',
+          badge: 'Leçons • Chapitre 1 (C)',
+          desc: 'Partie du code C du Grand Projet correspondant au Chapitre 1 (AFFECTATION — exercices 1 à 6).',
+          code: cChapterSnippets.affectation
+        }
+      },
+      calcul: {
+        en: {
+          title: 'Calcul simple (Simple Calculation)',
+          badge: 'Lessons • Chapitre 2 (C)',
+          desc: 'C code section from Big Project for Chapter 2 (CALCULE SIMPLES — multiplication, division, square, addition, subtraction, TVA).',
+          code: cChapterSnippets.calcul
+        },
+        fr: {
+          title: 'Calcul simple',
+          badge: 'Leçons • Chapitre 2 (C)',
+          desc: 'Partie du code C du Grand Projet correspondant au Chapitre 2 (CALCULE SIMPLES — multiplication, division, carré, somme, soustraction, TVA).',
+          code: cChapterSnippets.calcul
+        }
+      },
+      condition: {
+        en: {
+          title: 'Condition (If / Else)',
+          badge: 'Lessons • Chapitre 3 (C)',
+          desc: 'C code section from Big Project for Chapter 3 (LES CONDITION — grade, price tiers, equation, equality, discount, max, delivery, Delta).',
+          code: cChapterSnippets.condition
+        },
+        fr: {
+          title: 'Condition (Si / Sinon)',
+          badge: 'Leçons • Chapitre 3 (C)',
+          desc: 'Partie du code C du Grand Projet correspondant au Chapitre 3 (LES CONDITION — note, tranches de prix, équation, égalité, remise, max, livraison, Delta).',
+          code: cChapterSnippets.condition
+        }
+      },
+      boucles: {
+        en: {
+          title: 'Boucles (Loops)',
+          badge: 'Lessons • Chapitre 4 (C)',
+          desc: 'C code section from Big Project for Chapter 4 (LES BOUCLES — power, even numbers, countdown, multiplication table, while loops).',
+          code: cChapterSnippets.boucles
+        },
+        fr: {
+          title: 'Boucles (Pour / TantQue)',
+          badge: 'Leçons • Chapitre 4 (C)',
+          desc: 'Partie du code C du Grand Projet correspondant au Chapitre 4 (LES BOUCLES — puissance, nombres pairs, décompte, table de multiplication, boucles while).',
+          code: cChapterSnippets.boucles
+        }
+      },
+      bouclesFor: {
+        en: {
+          title: 'Boucle: for',
+          badge: 'Boucles • 1 / 3 (for)',
+          desc: 'C loop code from Big Project for "for" (power x^n, even numbers 2..20, countdown, multiplication table).',
+          code: cChapterSnippets.bouclesFor
+        },
+        fr: {
+          title: 'Boucle : for',
+          badge: 'Boucles • 1 / 3 (for)',
+          desc: 'Code de boucle C du Grand Projet pour "for" (puissance x^n, nombres pairs 2..20, décompte, table de multiplication).',
+          code: cChapterSnippets.bouclesFor
+        }
+      },
+      bouclesWhile: {
+        en: {
+          title: 'Boucle: while',
+          badge: 'Boucles • 2 / 3 (while)',
+          desc: 'C loop code from Big Project for "while" (password 1234 check, secret number 7 game, price sum until 0).',
+          code: cChapterSnippets.bouclesWhile
+        },
+        fr: {
+          title: 'Boucle : while',
+          badge: 'Boucles • 2 / 3 (while)',
+          desc: 'Code de boucle C du Grand Projet pour "while" (mot de passe 1234, nombre secret 7, somme des prix jusqu’à 0).',
+          code: cChapterSnippets.bouclesWhile
+        }
+      },
+      bouclesDoWhile: {
+        en: {
+          title: 'Boucle: do while',
+          badge: 'Boucles • 3 / 3 (do while)',
+          desc: 'C "do while" loop structure: executes the block at least once before checking the condition.',
+          code: cChapterSnippets.bouclesDoWhile
+        },
+        fr: {
+          title: 'Boucle : do while',
+          badge: 'Boucles • 3 / 3 (do while)',
+          desc: 'Structure de boucle "do while" en C : exécute le bloc au moins une fois avant de vérifier la condition.',
+          code: cChapterSnippets.bouclesDoWhile
+        }
+      }
+    };
+
+    function clearActiveNav() {
+      navHome.classList.remove('active');
+      navBigProject.classList.remove('active');
+      navContactBtn.classList.remove('active');
+      licenceBoxBtns.forEach((btn) => btn.classList.remove('active'));
+      loopTypeBtns.forEach((btn) => btn.classList.remove('active'));
+    }
+
+    function renderLesson(topicKey) {
+      const lang = translated ? 'fr' : 'en';
+      const data = lessonContent[topicKey][lang];
+      document.getElementById('lessonTitle').textContent = data.title;
+      document.getElementById('lessonBadge').textContent = data.badge;
+      document.getElementById('lessonDesc').textContent = data.desc;
+      document.getElementById('lessonCode').textContent = data.code;
+    }
+
+    function showLessonView(topicKey, activeLoopBtn = null) {
+      currentTopic = topicKey;
+      homeView.classList.add('hidden');
+      bigProjectPage.classList.remove('open');
+      contactPage.classList.remove('open');
+      lessonPage.classList.add('open');
+      clearActiveNav();
+      if (activeLoopBtn) {
+        const bouclesBtn = document.getElementById('topicBouclesBtn');
+        if (bouclesBtn) bouclesBtn.classList.add('active');
+        activeLoopBtn.classList.add('active');
+      } else {
+        const activeBtn = document.querySelector(`.licence-box-btn[data-topic="${topicKey}"]`);
+        if (activeBtn) activeBtn.classList.add('active');
+      }
+      renderLesson(topicKey);
+    }
+
+    licenceBoxBtns.forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (btn.dataset.topic === 'boucles') {
+          const isSubOpen = bouclesSubboxes.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(isSubOpen));
+          showLessonView('boucles');
+          return;
+        }
+        showLessonView(btn.dataset.topic);
+      });
+    });
+
+    loopTypeBtns.forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const loopKey = btn.dataset.loop;
+        if (loopKey === 'for') {
+          showLessonView('bouclesFor', btn);
+        } else if (loopKey === 'while') {
+          showLessonView('bouclesWhile', btn);
+        } else if (loopKey === 'dowhile') {
+          showLessonView('bouclesDoWhile', btn);
+        }
+      });
+    });
+
+    function showHomeView() {
+      currentTopic = null;
+      bigProjectPage.classList.remove('open');
+      contactPage.classList.remove('open');
+      lessonPage.classList.remove('open');
+      clearActiveNav();
+      homeView.classList.remove('hidden');
+      navHome.classList.add('active');
+    }
+
+    function showBigProjectView() {
+      currentTopic = null;
+      homeView.classList.add('hidden');
+      lessonPage.classList.remove('open');
+      contactPage.classList.remove('open');
+      clearActiveNav();
+      bigProjectPage.classList.add('open');
+      navBigProject.classList.add('active');
+    }
+
+    function showContactOnly() {
+      currentTopic = null;
+      homeView.classList.add('hidden');
+      lessonPage.classList.remove('open');
+      bigProjectPage.classList.remove('open');
+      clearActiveNav();
+      contactPage.classList.add('open');
+      navContactBtn.classList.add('active');
+    }
+
+    navHome.addEventListener('click', (e) => {
+      e.preventDefault();
+      showHomeView();
+    });
+
+    navBigProject.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      showBigProjectView();
+    });
+
+    navContactBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      showContactOnly();
+    });
+
+    copyCCodeBtn.addEventListener('click', () => {
+      const codeText = document.getElementById('cSourceCode').textContent;
+      const tempArea = document.createElement('textarea');
+      tempArea.value = codeText;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempArea);
+      copyCCodeBtn.textContent = translated ? 'Copié !' : 'Copied!';
+      setTimeout(() => {
+        copyCCodeBtn.textContent = translated ? 'Copier le code' : 'Copy Code';
+      }, 1800);
+    });
+
+    // Toggle ESPEGIC picture panel inside Home and shift hero card smoothly
+    const showPicturesBtn = document.getElementById('showPicturesBtn');
+    const picturesPanel = document.getElementById('picturesPanel');
+    const showPicturesArrow = document.getElementById('showPicturesArrow');
+
+    showPicturesBtn.addEventListener('click', () => {
+      const isOpen = picturesPanel.classList.toggle('open');
+      homeView.classList.toggle('picture-open', isOpen);
+      showPicturesBtn.setAttribute('aria-expanded', String(isOpen));
+      if (showPicturesArrow) {
+        showPicturesArrow.textContent = isOpen ? '▴' : '▾';
+      }
+    });
+
+    // Dark / Light mode toggle
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    themeToggleBtn.addEventListener('click', () => {
+      document.body.classList.toggle('light-mode');
+    });
+
+    // EN / FR translation toggle
+    const translateBtn = document.getElementById('translateBtn');
+    let translated = false;
+    translateBtn.addEventListener('click', () => {
+      translated = !translated;
+      document.getElementById('navHome').textContent = translated ? 'Accueil' : 'Home';
+      document.getElementById('menuLicenceLabel').textContent = translated ? 'Leçons' : 'lessons';
+      document.getElementById('navBigProject').textContent = translated ? 'Grand Projet' : 'Big Project';
+      document.getElementById('bigProjectTitle').textContent = translated ? 'Grand Projet' : 'Big Project';
+      document.getElementById('copyCCodeBtn').textContent = translated ? 'Copier le code' : 'Copy Code';
+      document.getElementById('translateBtn').textContent = translated ? 'Traduire' : 'Translate';
+      document.getElementById('themeToggleBtn').textContent = translated ? 'Changer thème' : 'Change light';
+      document.getElementById('navContactBtn').textContent = translated ? 'Contactez-moi' : 'contact me';
+      document.getElementById('contactPanelTitle').textContent = translated ? 'Contactez-moi' : 'Contact Me';
+      document.getElementById('mainTitle').textContent = translated
+        ? 'Développement Informatique'
+        : 'Development D’informatique';
+      document.getElementById('showPicturesLabel').textContent = translated
+        ? 'Afficher la photo'
+        : 'Show Picture';
+      document.getElementById('picturesHeading').textContent = translated ? 'Photo' : 'Picture';
+      if (currentTopic) {
+        renderLesson(currentTopic);
+      }
+    });
+  </script>
+</body>
+</html>
